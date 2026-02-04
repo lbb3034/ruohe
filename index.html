@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>请车主挪车</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{
+            min-height:100vh;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            background:#f8f9fa;
+            font-family:"Microsoft YaHei", Arial, sans-serif;
+            padding:0 20px;
+        }
+        h1{
+            color:#212121;
+            font-size:26px;
+            margin-bottom:50px;
+            text-align:center;
+            line-height:1.5;
+        }
+        .btn{
+            padding:20px 50px;
+            font-size:24px;
+            background:#ff4d4f;
+            color:#ffffff;
+            border:none;
+            border-radius:16px;
+            cursor:pointer;
+            box-shadow:0 6px 16px rgba(255,77,79,0.4);
+            transition:all 0.3s ease;
+            width:100%;
+            max-width:350px;
+        }
+        .btn:active{
+            transform:scale(0.98);
+            box-shadow:0 3px 10px rgba(255,77,79,0.4);
+        }
+        .btn:disabled{
+            background:#cccccc;
+            cursor:not-allowed;
+            box-shadow:none;
+            transform:none;
+        }
+        .tip{
+            margin-top:40px;
+            color:#666666;
+            font-size:15px;
+            text-align:center;
+            line-height:1.6;
+        }
+    </style>
+</head>
+<body>
+    <h1>麻烦车主挪车啦，感谢您的配合～</h1>
+    <button class="btn" onclick="sendMsg()" id="notifyBtn">点击提醒车主</button>
+    <p class="tip">点击后车主将收到微信专属提醒<br>全程不泄露双方手机号，安全保密<br>每分钟仅可发送1次提醒</p>
+
+    <script>
+        let isClick = false; 
+        let lastClickTime = 0; 
+        const COOLDOWN_TIME = 60 * 1000; 
+        const btn = document.querySelector('#notifyBtn');
+        // 替换为你的 PushPlus 令牌
+        const PUSH_TOKEN = "4d4c58f52b2645c28c37f53134adfc57";
+
+        function sendMsg() {
+            const currentTime = Date.now();
+            const timeDiff = currentTime - lastClickTime;
+
+            if (timeDiff < COOLDOWN_TIME) {
+                const remainingTime = Math.ceil((COOLDOWN_TIME - timeDiff) / 1000);
+                alert(`请稍等${remainingTime}秒后再尝试发送～`);
+                return;
+            }
+
+            if (isClick) return;
+            isClick = true;
+            btn.innerText = "发送中...";
+            btn.disabled = true;
+            lastClickTime = currentTime;
+
+            fetch(`https://www.pushplus.plus/send?token=${PUSH_TOKEN}&title=挪车提醒&content=有人扫码请挪车，麻烦及时处理！`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.code === 200) {
+                    btn.innerText = "提醒已发送！";
+                    alert("提醒已发送，车主会尽快赶来～");
+                } else {
+                    throw new Error("推送失败");
+                }
+            })
+            .catch(err => {
+                lastClickTime = 0;
+                btn.innerText = "点击提醒车主";
+                btn.disabled = false;
+                alert("发送失败，请稍后再试～");
+            })
+            .finally(() => {
+                setTimeout(() => {
+                    btn.innerText = "点击提醒车主";
+                    btn.disabled = false;
+                    isClick = false;
+                }, COOLDOWN_TIME);
+            });
+        }
+    </script>
+</body>
+</html>
